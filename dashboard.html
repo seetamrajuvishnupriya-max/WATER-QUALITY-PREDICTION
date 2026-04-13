@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>AI Water Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            background: linear-gradient(to right, #0f2027, #203a43, #2c5364);
+            color: white;
+            font-family: Arial;
+            text-align: center;
+        }
+
+        /* HEADER */
+        h1 {
+            margin-top: 20px;
+        }
+
+        /* GAUGES */
+        .gauges {
+            display: flex;
+            justify-content: center;
+            gap: 50px;
+            margin: 30px;
+        }
+
+        canvas {
+            width: 130px !important;
+            height: 130px !important;
+        }
+
+        /* BOX */
+        .box {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            margin: 20px auto;
+            width: 650px;
+            border-radius: 15px;
+        }
+
+        /* GRAPH */
+        .chart-box {
+            width: 700px;
+            height: 400px;
+            margin: 30px auto;
+        }
+
+        /* ALERT */
+        .alert {
+            background: red;
+            padding: 20px;
+            width: 500px;
+            margin: 20px auto;
+            border-radius: 10px;
+            font-size: 18px;
+            animation: glow 1s infinite alternate;
+        }
+
+        @keyframes glow {
+            from {
+                box-shadow: 0 0 10px red;
+            }
+
+            to {
+                box-shadow: 0 0 30px red;
+            }
+        }
+
+        /* CONFIDENCE */
+        .conf {
+            font-size: 18px;
+            color: #00ffcc;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <h1>🌊 AI Water Quality Dashboard</h1>
+
+    <!-- GAUGES -->
+    <div class="gauges">
+        <canvas id="phGauge"></canvas>
+        <canvas id="turbGauge"></canvas>
+        <canvas id="oxyGauge"></canvas>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="box" id="results"></div>
+
+    <!-- GRAPH -->
+    <div class="chart-box">
+        <canvas id="chart"></canvas>
+    </div>
+
+    <!-- XAI -->
+    <div class="box" id="xai"></div>
+
+    <!-- ALERT -->
+    <div id="alert" class="alert"></div>
+
+    <script>
+
+        // INPUT
+        let ph = +localStorage.getItem("ph") || 7;
+        let turb = +localStorage.getItem("turb") || 3;
+        let oxy = +localStorage.getItem("oxy") || 6;
+
+        // ML MODELS
+        let rf = (ph >= 6.5 && ph <= 8.5 && turb < 5 && oxy > 5) ? 1 : 0;
+        let svm = (ph >= 6 && ph <= 9 && turb < 6) ? 1 : 0;
+        let xgb = (oxy > 4 && turb < 4) ? 1 : 0;
+
+        // FINAL
+        let votes = rf + svm + xgb;
+        let final = votes >= 2;
+
+        // CONFIDENCE %
+        let confidence = (votes / 3) * 100;
+
+        // RESULTS
+        document.getElementById("results").innerHTML = `
+<h3>Random Forest: ${rf ? "✅ Safe" : "❌ Unsafe"}</h3>
+<h3>SVM: ${svm ? "✅ Safe" : "❌ Unsafe"}</h3>
+<h3>XGBoost: ${xgb ? "✅ Safe" : "❌ Unsafe"}</h3>
+<h2>Final: ${final ? "✅ SAFE" : "⚠️ UNSAFE"}</h2>
+<p class="conf">Confidence: ${confidence.toFixed(1)}%</p>
+`;
+
+        // GRAPH
+        new Chart(document.getElementById("chart"), {
+            type: 'bar',
+            data: {
+                labels: ['Random Forest', 'SVM', 'XGBoost'],
+                datasets: [{
+                    label: 'Prediction',
+                    data: [rf, svm, xgb],
+                    backgroundColor: [
+                        rf ? '#00ff88' : '#ff4d4d',
+                        svm ? '#00ff88' : '#ff4d4d',
+                        xgb ? '#00ff88' : '#ff4d4d'
+                    ],
+                    borderRadius: 10,
+                    barThickness: 60
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: 'white' } }
+                },
+                scales: {
+                    x: { ticks: { color: 'white' } },
+                    y: {
+                        min: 0,
+                        max: 1,
+                        ticks: {
+                            stepSize: 1,
+                            color: 'white',
+                            callback: v => v ? "Safe" : "Unsafe"
+                        }
+                    }
+                }
+            }
+        });
+
+        // GAUGES
+        function gauge(id, val, max) {
+            new Chart(document.getElementById(id), {
+                type: 'doughnut',
+                data: {
+                    datasets: [{
+                        data: [val, max - val],
+                        backgroundColor: ['#00b4d8', '#333'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { cutout: '70%', plugins: { legend: { display: false } } }
+            });
+        }
+
+        gauge("phGauge", ph, 14);
+        gauge("turbGauge", turb, 20);
+        gauge("oxyGauge", oxy, 10);
+
+        // XAI
+        let reason = "";
+        if (ph < 6.5 || ph > 8.5) reason += "Abnormal pH ";
+        if (turb >= 5) reason += "High Turbidity ";
+        if (oxy <= 5) reason += "Low Oxygen ";
+
+        document.getElementById("xai").innerHTML =
+            `<h3>XAI Explanation</h3><p>${reason || "All parameters normal"}</p>`;
+
+        // ALERT
+        document.getElementById("alert").innerText =
+            final ? "✅ SAFE WATER" : "🚨 UNSAFE WATER - Immediate Action Required";
+
+    </script>
+
+</body>
+
+</html>

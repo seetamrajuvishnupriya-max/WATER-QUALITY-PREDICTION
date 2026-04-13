@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Water Quality</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="hero">
+        <h1>🌊 AI Water Quality Prediction</h1>
+        <p>Hybrid ML + XAI System</p>
+
+        <button onclick="showForm()">Get Started</button>
+    </div>
+
+    <div id="form" style="display:none;">
+        <h2>Enter Parameters</h2>
+
+        <input id="ph" placeholder="pH"><br>
+        <input id="turb" placeholder="Turbidity"><br>
+        <input id="oxy" placeholder="Oxygen"><br>
+
+        <button onclick="go()">Predict</button>
+    </div>
+
+    <script>
+        function showForm() {
+            document.querySelector(".hero").style.display = "none";
+            document.getElementById("form").style.display = "block";
+        }
+
+        function go() {
+            localStorage.setItem("ph", document.getElementById("ph").value);
+            localStorage.setItem("turb", document.getElementById("turb").value);
+            localStorage.setItem("oxy", document.getElementById("oxy").value);
+
+            window.location = "dashboard.html";
+        }
+    </script>
+
+</body>
+
+</html>
